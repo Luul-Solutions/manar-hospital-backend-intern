@@ -30,7 +30,7 @@ export class CompanyController {
   // Create a new company
   static async createCompany(req: Request, res: Response) {
     try {
-      const company = await CompanyService.createCompany(req.body);
+      const company = await CompanyService.createCompany(req.body,null);
       res.status(201).json(company);
     } catch (error) {
       res.status(500).json({ error: "Failed to create company" });

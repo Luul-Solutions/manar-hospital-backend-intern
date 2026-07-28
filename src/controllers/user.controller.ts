@@ -1,69 +1,125 @@
+import mongoose from "mongoose";
 import { Request, Response } from "express";
 import { UserService } from "../services/user.service";
+import { CompanyService } from "../services/company.service";
 
 export class UserController {
   // Get all users
   static async getAllUsers(req: Request, res: Response) {
     try {
       const users = await UserService.getAllUsers();
-      res.json(users);
+      return res.json(users);
     } catch (error) {
-      res.status(500).json({ error: "Failed to fetch users" });
+      return res.status(500).json({
+        error: "Failed to fetch users",
+      });
     }
   }
 
   // Get user by ID
-  static async getUserById(req: Request, res: Response) {
-    const { id } = req.params;
+  static async getUserById(req: Request<{ id: string }>, res: Response) {
     try {
-  const user = await UserService.getUserById(String(id));
-      if (user) {
-        res.json(user);
-      } else {
-        res.status(404).json({ error: "User not found" });
+      const { id } = req.params;
+
+      const user = await UserService.getUserById(id);
+
+      if (!user) {
+        return res.status(404).json({
+          error: "User not found",
+        });
       }
+
+      return res.json(user);
     } catch (error) {
-      res.status(500).json({ error: "Failed to fetch user" });
+      return res.status(500).json({
+        error: "Failed to fetch user",
+      });
     }
   }
 
-  // Create a new user
+  // Create user
   static async createUser(req: Request, res: Response) {
     try {
-      const user = await UserService.createUser(req.body);
-      res.status(201).json(user);
-    } catch (error) {
-      res.status(500).json({ error: "Failed to create user" });
+      const user = await UserService.createUser(req.body, null);
+
+      return res.status(201).json(user);
+    } catch (error: any) {
+      return res.status(500).json({
+        error: error.message || "Failed to create user",
+      });
     }
   }
 
-  // Update user by ID
-  static async updateUser(req: Request, res: Response) {
-    const { id } = req.params;
+  // Update user
+  static async updateUser(req: Request<{ id: string }>, res: Response) {
     try {
-   const updatedUser = await UserService.updateUser(id as string, req.body);
-      if (updatedUser) {
-        res.json(updatedUser);
-      } else {
-        res.status(404).json({ error: "User not found" });
+      const { id } = req.params;
+
+      const updatedUser = await UserService.updateUser(id, req.body);
+
+      if (!updatedUser) {
+        return res.status(404).json({
+          error: "User not found",
+        });
       }
-    } catch (error) {
-      res.status(500).json({ error: "Failed to update user" });
+
+      return res.json(updatedUser);
+    } catch (error: any) {
+      return res.status(500).json({
+        error: error.message || "Failed to update user",
+      });
     }
   }
 
-  // Delete user by ID
-  static async deleteUser(req: Request, res: Response) {
-    const { id } = req.params;
+  // Delete user
+  static async deleteUser(req: Request<{ id: string }>, res: Response) {
     try {
-      const deletedUser = await UserService.deleteUser(id as string);
-      if (deletedUser) {
-        res.status(204).send();
-      } else {
-        res.status(404).json({ error: "User not found" });
+      const { id } = req.params;
+
+      const deletedUser = await UserService.deleteUser(id);
+
+      if (!deletedUser) {
+        return res.status(404).json({
+          error: "User not found",
+        });
       }
-    } catch (error) {
-      res.status(500).json({ error: "Failed to delete user" });
+
+      return res.status(204).send();
+    } catch (error: any) {
+      return res.status(500).json({
+        error: error.message || "Failed to delete user",
+      });
+    }
+  }
+
+  // Create user and company in one transaction
+  static async createUserAndCompany(req: Request, res: Response) {
+    const session = await mongoose.startSession();
+
+    try {
+      session.startTransaction();
+
+      const { userData, companyData } = req.body;
+
+      const user = await UserService.createUser(userData, session);
+      const company = await CompanyService.createCompany(companyData, session);
+
+      await session.commitTransaction();
+
+      return res.status(201).json({
+        message: "User and Company created successfully",
+        user,
+        company,
+      });
+    } catch (error: any) {
+      await session.abortTransaction();
+
+      return res.status(500).json({
+        message: "Failed to create User and Company",
+        error: error.message,
+      });
+    } finally {
+      session.endSession();
     }
   }
 }

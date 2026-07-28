@@ -13,8 +13,8 @@ export class UserService {
   }
 
   // Create a new user
-  static async createUser(data: Partial<IUser>): Promise<IUser> {
-    return UserRepository.createUser(data);
+  static async createUser(data: Partial<IUser>, session: any): Promise<IUser> {
+    return UserRepository.createUser(data, session);
   }
 
   // Update a user by ID

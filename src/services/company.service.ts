@@ -13,8 +13,9 @@ export class CompanyService {
   }
 
   // Create a new company
-  static async createCompany(data: Partial<ICompany>): Promise<ICompany> {
-    return CompanyRepository.createCompany(data);
+
+  static async createCompany( data: Partial<ICompany>,session: any, ): Promise<ICompany> {
+    return CompanyRepository.createCompany(data, session);
   }
 
   // Update a company by ID
